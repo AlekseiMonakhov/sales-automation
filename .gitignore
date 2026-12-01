@@ -2,3 +2,4 @@ sales.csv
 __pycache__/
 *.pyc
 .venv/
+_diag_dups.py
