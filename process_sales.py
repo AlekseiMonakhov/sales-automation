@@ -22,29 +22,44 @@ def read_sales(path: str) -> pd.DataFrame:
 
 
 def clean_sales(df: pd.DataFrame) -> pd.DataFrame:
-    """Очистить и провалидировать строки."""
+    """Очистить и провалидировать строки.
+
+    - обрезать пробелы в строковых полях;
+    - статус привести к нижнему регистру;
+    - quantity/price привести к числам (невалидное -> NaN);
+    - order_date привести к datetime (невалидное -> NaT);
+    - отбросить строки с пустыми/битыми критичными полями;
+    - отбросить строки с quantity <= 0 или price <= 0.
+    """
     initial = len(df)
     dropped = {}
 
+    # 1. Строковые поля: обрезать пробелы.
     for col in ["order_id", "order_date", "sku", "status"]:
         df[col] = df[col].str.strip()
 
+    # 2. Статус к нижнему регистру: 'Delivered' / 'DELIVERED' -> 'delivered'.
     df["status"] = df["status"].str.lower()
 
+    # 3. Числовые поля -> числа. Невалидное значение -> NaN.
     df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce")
     df["price"] = pd.to_numeric(df["price"], errors="coerce")
 
+    # 4. Дата -> datetime. Невалидная -> NaT.
     df["order_date"] = pd.to_datetime(df["order_date"], errors="coerce")
 
+    # 5. Отбросить строки с пустыми/битыми критичными полями.
     critical = ["order_id", "order_date", "sku", "quantity", "price", "status"]
     mask_bad_critical = df[critical].isna().any(axis=1)
     dropped["пустые/битые критичные поля"] = int(mask_bad_critical.sum())
     df = df[~mask_bad_critical]
 
+    # 6. Отбросить неположительные quantity/price.
     mask_nonpositive = (df["quantity"] <= 0) | (df["price"] <= 0)
     dropped["quantity<=0 или price<=0"] = int(mask_nonpositive.sum())
     df = df[~mask_nonpositive]
 
+    # Отчёт.
     print(f"Строк до очистки:    {initial}")
     for reason, cnt in dropped.items():
         print(f"  отброшено ({reason}): {cnt}")
@@ -54,10 +69,28 @@ def clean_sales(df: pd.DataFrame) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def deduplicate(df: pd.DataFrame) -> pd.DataFrame:
+    """Оставить по одному вхождению на каждый order_id.
+
+    keep="first" — оставляем первое вхождение в порядке файла.
+    При полных дублях (все поля совпадают) выбор first/last на цифры не влияет,
+    но first даёт воспроизводимость и ближе к «исходной» записи заказа.
+    """
+    before = len(df)
+    df = df.drop_duplicates(subset="order_id", keep="first").reset_index(drop=True)
+    print(f"Строк до дедупликации:    {before}")
+    print(f"  удалено дублей order_id: {before - len(df)}")
+    print(f"Строк после дедупликации: {len(df)}")
+    return df
+
+
 def main(input_path: str, output_path: str) -> None:
     df = read_sales(input_path)
     df = clean_sales(df)
-    print(f"Шаг 3 завершён: {len(df)} строк после очистки.")
+    df = deduplicate(df)
+    # Дальнейшие шаги (агрегация, запись)
+    # будут добавлены в следующих коммитах. output_path пока не используется.
+    print(f"Шаг 4 завершён: {len(df)} уникальных заказов.")
 
 
 if __name__ == "__main__":
