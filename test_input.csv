@@ -1,0 +1,9 @@
+order_id,order_date,sku,quantity,price,status
+1,2026-01-01,A,1,100,delivered
+1,2026-01-01,A,1,100,delivered
+2,2026-01-01,A,2,100,cancelled
+3,2026-01-01,B,1,50,Delivered
+4,2026-01-02,B,3,50,delivered
+5,2026-01-02,B,1,50,cancelled
+6,2026-01-02,A,1,100,DELIVERED
+7,2026-01-03,A,,100,delivered

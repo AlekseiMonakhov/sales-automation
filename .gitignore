@@ -3,5 +3,4 @@ __pycache__/
 *.pyc
 .venv/
 _diag_dups.py
-_diag_output.py
 daily_by_sku.csv
